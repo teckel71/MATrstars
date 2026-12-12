@@ -247,7 +247,6 @@ explora_outliers <- function(datos,
   }
 
   # 7. Grafico --------------------------------------------------------------
-  df_plot <- data.frame(y = valores)
   subtitulo_efectivo <- subtitulo
   if (escala_efectiva == "pseudo_log") {
     aviso_esc <- "(eje Y en escala pseudo-logaritmica por rango extremo)"
@@ -258,8 +257,38 @@ explora_outliers <- function(datos,
     }
   }
 
-  g <- ggplot2::ggplot(df_plot, ggplot2::aes(y = .data[["y"]])) +
-    ggplot2::geom_boxplot(fill = "orange", alpha = 0.9) +
+  # La caja, los bigotes y los puntos se calculan aqui, sobre los valores
+  # originales y con la misma regla de 1,5 x IQR que la tabla. Si se dejara
+  # el calculo a geom_boxplot(), con la escala pseudo-logaritmica lo haria
+  # sobre los valores transformados y marcaria otros atipicos.
+  dentro <- valores[!is.na(valores) & valores >= lim_inf & valores <= lim_sup]
+  caja <- data.frame(
+    x      = 0,
+    ymin   = min(dentro),
+    lower  = as.numeric(Q1),
+    middle = as.numeric(stats::median(valores, na.rm = TRUE)),
+    upper  = as.numeric(Q3),
+    ymax   = max(dentro)
+  )
+  puntos <- data.frame(
+    x = 0,
+    y = valores[!is.na(valores) & (valores < lim_inf | valores > lim_sup)]
+  )
+
+  g <- ggplot2::ggplot() +
+    ggplot2::geom_boxplot(
+      data = caja,
+      mapping = ggplot2::aes(x = .data[["x"]], ymin = .data[["ymin"]],
+                             lower = .data[["lower"]], middle = .data[["middle"]],
+                             upper = .data[["upper"]], ymax = .data[["ymax"]]),
+      stat = "identity", fill = "orange", alpha = 0.9, width = 0.75
+    ) +
+    ggplot2::geom_point(
+      data = puntos,
+      mapping = ggplot2::aes(x = .data[["x"]], y = .data[["y"]]),
+      size = 1.5
+    ) +
+    ggplot2::scale_x_continuous(limits = c(-0.5, 0.5)) +
     ggplot2::labs(
       title    = titulo,
       subtitle = subtitulo_efectivo,

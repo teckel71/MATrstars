@@ -69,10 +69,7 @@ presenta_modelo <- function(modelo,
   resultados <- broom::tidy(modelo)
   resultados <- resultados[, c("term", "estimate", "std.error",
                                "statistic", "p.value")]
-  resultados$stars <- cut(resultados$p.value,
-                          breaks = c(-Inf, 0.001, 0.01, 0.05, 0.1, Inf),
-                          labels = c("***", "**", "*", "\u00b7", " "),
-                          right  = FALSE)
+  resultados$stars <- estrellas_sig(resultados$p.value)
   resultados$estimate <- formatC(resultados$estimate,
                                  format = "f", digits = 5)
 
